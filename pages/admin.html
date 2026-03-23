@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Portal - Tuition Class</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dayjs@1/dayjs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body class="bg-gray-50" x-data="adminApp()" x-init="init()">
+    <!-- Header -->
+    <header class="bg-indigo-600 text-white shadow-lg fixed top-0 left-0 right-0 z-50 lg:left-[280px]">
+        <div class="flex items-center justify-between px-4 py-3">
+            <div class="flex items-center gap-3">
+                <h1 class="text-lg font-semibold" id="page-title">Admin Portal</h1>
+            </div>
+            <div class="flex items-center gap-3">
+                <div class="flex items-center gap-2">
+                    <span class="font-medium" x-text="user?.name || 'Admin'"></span>
+                </div>
+                <button onclick="adminLogout()" class="flex items-center gap-2 px-3 py-2 bg-red-500 hover:bg-red-600 rounded-lg transition text-sm">
+                    <i class="ph ph-sign-out"></i>
+                    Logout
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="pt-20 pb-8 px-4 min-h-screen">
+        <div class="max-w-6xl mx-auto">
+            <!-- Dashboard Stats -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                <div class="bg-white rounded-xl p-4 shadow">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 bg-indigo-100 rounded-lg flex items-center justify-center">
+                            <i class="ph ph-users text-2xl text-indigo-600"></i>
+                        </div>
+                        <div>
+                            <p class="text-2xl font-bold text-gray-800" x-text="stats.totalStudents"></p>
+                            <p class="text-sm text-gray-500">Students</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-white rounded-xl p-4 shadow">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+                            <i class="ph ph-check-circle text-2xl text-green-600"></i>
+                        </div>
+                        <div>
+                            <p class="text-2xl font-bold text-gray-800" x-text="stats.paidStudents"></p>
+                            <p class="text-sm text-gray-500">Paid</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-white rounded-xl p-4 shadow">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 bg-yellow-100 rounded-lg flex items-center justify-center">
+                            <i class="ph ph-clock text-2xl text-yellow-600"></i>
+                        </div>
+                        <div>
+                            <p class="text-2xl font-bold text-gray-800" x-text="stats.pendingPayments"></p>
+                            <p class="text-sm text-gray-500">Pending</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-white rounded-xl p-4 shadow">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
+                            <i class="ph ph-video text-2xl text-purple-600"></i>
+                        </div>
+                        <div>
+                            <p class="text-2xl font-bold text-gray-800" x-text="stats.liveClasses"></p>
+                            <p class="text-sm text-gray-500">Live</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Navigation Tabs -->
+            <div class="bg-white rounded-xl shadow mb-6">
+                <div class="flex overflow-x-auto">
+                    <button @click="activeTab = 'payments'" 
+                            :class="activeTab === 'payments' ? 'border-b-2 border-indigo-600 text-indigo-600' : 'text-gray-500'"
+                            class="px-6 py-4 font-medium whitespace-nowrap">
+                        <i class="ph ph-receipt mr-2"></i>Slip Verification
+                    </button>
+                    <button @click="activeTab = 'students'" 
+                            :class="activeTab === 'students' ? 'border-b-2 border-indigo-600 text-indigo-600' : 'text-gray-500'"
+                            class="px-6 py-4 font-medium whitespace-nowrap">
+                        <i class="ph ph-users mr-2"></i>Students
+                    </button>
+                    <button @click="activeTab = 'classes'" 
+                            :class="activeTab === 'classes' ? 'border-b-2 border-indigo-600 text-indigo-600' : 'text-gray-500'"
+                            class="px-6 py-4 font-medium whitespace-nowrap">
+                        <i class="ph ph-video mr-2"></i>Class Management
+                    </button>
+                    <button @click="activeTab = 'content'" 
+                            :class="activeTab === 'content' ? 'border-b-2 border-indigo-600 text-indigo-600' : 'text-gray-500'"
+                            class="px-6 py-4 font-medium whitespace-nowrap">
+                        <i class="ph ph-folder-open mr-2"></i>Content
+                    </button>
+                </div>
+            </div>
+
+            <!-- Slip Verification Tab -->
+            <div x-show="activeTab === 'payments'" class="space-y-4">
+                <div x-show="pendingPayments.length === 0" class="bg-white rounded-xl p-8 text-center shadow">
+                    <i class="ph ph-check-circle text-5xl text-green-400 mb-3"></i>
+                    <p class="text-gray-500">All payments verified! No pending slips.</p>
+                </div>
+                <template x-for="payment in pendingPayments" :key="payment.id">
+                    <div class="bg-white rounded-xl shadow p-6">
+                        <div class="flex flex-col md:flex-row gap-6">
+                            <div class="flex-shrink-0">
+                                <img :src="payment.slip_image_url" class="w-full md:w-48 h-48 object-contain rounded-lg border">
+                            </div>
+                            <div class="flex-1">
+                                <div class="flex items-center gap-2 mb-2">
+                                    <span class="px-3 py-1 bg-yellow-100 text-yellow-700 rounded-full text-sm font-medium">
+                                        Pending Review
+                                    </span>
+                                    <span class="text-gray-500 text-sm" x-text="dayjs(payment.submitted_at).format('MMM D, YYYY h:mm A')"></span>
+                                </div>
+                                <h4 class="text-xl font-bold text-gray-800 mb-1" x-text="payment.user?.name || 'Unknown Student'"></h4>
+                                <p class="text-gray-500 mb-2">
+                                    <i class="ph ph-phone mr-1"></i>
+                                    <span x-text="payment.user?.phone"></span>
+                                </p>
+                                <p class="text-lg font-semibold text-indigo-600 mb-4">
+                                    Month: <span x-text="payment.payment_month"></span>
+                                </p>
+                                <div class="flex flex-wrap gap-3">
+                                    <button @click="approvePayment(payment)" 
+                                            class="bg-green-500 hover:bg-green-600 text-white font-semibold py-3 px-6 rounded-xl transition btn-bounce flex items-center gap-2">
+                                        <i class="ph ph-check"></i> Approve
+                                    </button>
+                                    <button @click="rejectPayment(payment)" 
+                                            class="bg-red-500 hover:bg-red-600 text-white font-semibold py-3 px-6 rounded-xl transition btn-bounce flex items-center gap-2">
+                                        <i class="ph ph-x"></i> Reject
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+            </div>
+
+            <!-- Students Tab -->
+            <div x-show="activeTab === 'students'" class="bg-white rounded-xl shadow">
+                <div class="p-4 border-b">
+                    <div class="relative">
+                        <i class="ph ph-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                        <input type="text" x-model="searchQuery" 
+                               class="w-full pl-12 pr-4 py-3 border-2 border-gray-200 rounded-xl focus:border-indigo-500"
+                               placeholder="Search by name or phone...">
+                    </div>
+                </div>
+                <div class="table-container">
+                    <table class="w-full">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Phone</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Month</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-200">
+                            <template x-for="student in filteredStudents" :key="student.id">
+                                <tr class="hover:bg-gray-50">
+                                    <td class="px-6 py-4 font-medium text-gray-800" x-text="student.name"></td>
+                                    <td class="px-6 py-4 text-gray-600" x-text="student.phone"></td>
+                                    <td class="px-6 py-4">
+                                        <span class="px-3 py-1 rounded-full text-sm font-medium"
+                                              :class="{
+                                                  'bg-green-100 text-green-700': student.payment_status === 'paid',
+                                                  'bg-yellow-100 text-yellow-700': student.payment_status === 'pending',
+                                                  'bg-red-100 text-red-700': student.payment_status === 'unpaid'
+                                              }"
+                                              x-text="student.payment_status?.toUpperCase()"></span>
+                                    </td>
+                                    <td class="px-6 py-4 text-gray-600" x-text="student.payment_month || '-'"></td>
+                                    <td class="px-6 py-4">
+                                        <button @click="editStudent(student)" class="text-indigo-600 hover:underline mr-3">
+                                            <i class="ph ph-pencil"></i> Edit
+                                        </button>
+                                    </td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </div>
+                <p x-show="filteredStudents.length === 0" class="text-center text-gray-500 py-8">No students found.</p>
+            </div>
+
+            <!-- Class Management Tab -->
+            <div x-show="activeTab === 'classes'" class="space-y-6">
+                <div class="bg-white rounded-xl shadow p-6">
+                    <h3 class="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
+                        <i class="ph ph-video text-indigo-600"></i> Class Management
+                    </h3>
+                    
+                    <!-- Live Status -->
+                    <div class="flex items-center gap-4 mb-6 p-4 rounded-xl"
+                         :class="currentClass?.is_live ? 'bg-red-50 border border-red-200' : 'bg-gray-50'">
+                        <div class="flex items-center gap-3">
+                            <span class="w-4 h-4 rounded-full animate-pulse" :class="currentClass?.is_live ? 'bg-red-500' : 'bg-gray-400'"></span>
+                            <span class="font-medium" :class="currentClass?.is_live ? 'text-red-700' : 'text-gray-700'" 
+                                  x-text="currentClass?.is_live ? 'Class is LIVE!' : 'Class is Offline'"></span>
+                        </div>
+                    </div>
+
+                    <!-- Class Form -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Class Title *</label>
+                            <input type="text" x-model="classForm.title" 
+                                   placeholder="e.g., Advanced Mathematics"
+                                   class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Class Date</label>
+                            <input type="date" x-model="classForm.class_date"
+                                   class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Zoom Link *</label>
+                            <input type="url" x-model="classForm.zoom_link"
+                                   placeholder="https://zoom.us/j/..."
+                                   class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Zoom Password</label>
+                            <input type="text" x-model="classForm.zoom_password"
+                                   placeholder="Meeting password (optional)"
+                                   class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Class Time</label>
+                            <input type="time" x-model="classForm.class_time"
+                                   class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-indigo-500">
+                        </div>
+                    </div>
+                    <div class="mt-6 flex flex-wrap gap-3">
+                        <button @click="saveClass" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-6 rounded-xl transition btn-bounce">
+                            <i class="ph ph-floppy-disk mr-2"></i>
+                            <span x-text="currentClass?.id ? 'Update Class' : 'Save New Class'"></span>
+                        </button>
+                        <button @click="toggleLiveClass" 
+                                :class="currentClass?.is_live ? 'bg-red-500 hover:bg-red-600' : 'bg-green-500 hover:bg-green-600'"
+                                class="text-white font-semibold py-3 px-6 rounded-xl transition btn-bounce">
+                            <i class="ph mr-2" :class="currentClass?.is_live ? 'ph-video-camera-slash' : 'ph-video-camera'"></i>
+                            <span x-text="currentClass?.is_live ? 'End Live' : 'Start Live'"></span>
+                        </button>
+                        <button @click="clearClassForm" class="bg-gray-500 hover:bg-gray-600 text-white font-semibold py-3 px-6 rounded-xl transition">
+                            <i class="ph ph-plus mr-2"></i> New Class
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Saved Classes Table -->
+                <div class="bg-white rounded-xl shadow p-6">
+                    <h3 class="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
+                        <i class="ph ph-list text-green-600"></i> Saved Classes
+                    </h3>
+                    <div class="table-container">
+                        <table class="w-full">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Title</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Date</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Time</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-200">
+                                <template x-for="cls in allClasses" :key="cls.id">
+                                    <tr class="hover:bg-gray-50">
+                                        <td class="px-4 py-3 font-medium text-gray-800" x-text="cls.title"></td>
+                                        <td class="px-4 py-3 text-gray-600" x-text="cls.class_date || '-'"></td>
+                                        <td class="px-4 py-3 text-gray-600" x-text="cls.class_time ? dayjs('2000-01-01 ' + cls.class_time).format('h:mm A') : '-'"></td>
+                                        <td class="px-4 py-3">
+                                            <span class="px-2 py-1 rounded text-xs font-medium"
+                                                  :class="cls.is_live ? 'bg-red-100 text-red-700' : 'bg-gray-100 text-gray-700'"
+                                                  x-text="cls.is_live ? 'LIVE' : 'Offline'"></span>
+                                        </td>
+                                        <td class="px-4 py-3">
+                                            <button @click="editClass(cls)" class="text-indigo-600 hover:underline mr-3">
+                                                <i class="ph ph-pencil"></i> Edit
+                                            </button>
+                                            <button @click="deleteClass(cls)" class="text-red-600 hover:underline">
+                                                <i class="ph ph-trash"></i> Delete
+                                            </button>
+                                        </td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p x-show="!allClasses.length" class="text-center text-gray-500 py-8">No classes saved yet.</p>
+                </div>
+            </div>
+
+            <!-- Content Tab -->
+            <div x-show="activeTab === 'content'" class="space-y-6">
+                <div class="bg-white rounded-xl shadow p-6">
+                    <h3 class="text-xl font-bold text-gray-800 mb-4">Add New Content</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Title</label>
+                            <input type="text" x-model="contentForm.title"
+                                   class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Type</label>
+                            <select x-model="contentForm.type"
+                                    class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-indigo-500">
+                                <option value="tute">Study Material (Tute)</option>
+                                <option value="recording">Recording</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Month (YYYY-MM)</label>
+                            <input type="text" x-model="contentForm.month" placeholder="2026-03"
+                                   class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">URL</label>
+                            <input type="url" x-model="contentForm.content_url"
+                                   class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-indigo-500">
+                        </div>
+                    </div>
+                    <button @click="saveContent" class="mt-4 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-6 rounded-xl transition btn-bounce">
+                        <i class="ph ph-plus mr-2"></i> Add Content
+                    </button>
+                </div>
+
+                <!-- Existing Content -->
+                <div class="bg-white rounded-xl shadow p-6">
+                    <h3 class="text-xl font-bold text-gray-800 mb-4">Existing Content</h3>
+                    <div class="table-container">
+                        <table class="w-full">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Title</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Type</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Month</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-200">
+                                <template x-for="item in allContent" :key="item.id">
+                                    <tr class="hover:bg-gray-50">
+                                        <td class="px-4 py-3 font-medium text-gray-800" x-text="item.title"></td>
+                                        <td class="px-4 py-3">
+                                            <span class="px-2 py-1 rounded text-sm" 
+                                                  :class="item.type === 'tute' ? 'bg-indigo-100 text-indigo-700' : 'bg-purple-100 text-purple-700'"
+                                                  x-text="item.type"></span>
+                                        </td>
+                                        <td class="px-4 py-3 text-gray-600" x-text="item.month"></td>
+                                        <td class="px-4 py-3">
+                                            <button @click="deleteContent(item)" class="text-red-600 hover:underline">
+                                                <i class="ph ph-trash"></i> Delete
+                                            </button>
+                                        </td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div id="footer-container"></div>
+
+    <script src="../js/supabase.js"></script>
+    <script src="../js/auth.js"></script>
+    <script>
+        function adminApp() {
+            return {
+                user: null,
+                activeTab: 'payments',
+                searchQuery: '',
+                pendingPayments: [],
+                students: [],
+                allContent: [],
+                currentClass: null,
+                stats: {
+                    totalStudents: 0,
+                    paidStudents: 0,
+                    pendingPayments: 0,
+                    liveClasses: 0
+                },
+                classForm: {
+                    title: '',
+                    zoom_link: '',
+                    zoom_password: '',
+                    class_time: '',
+                    class_date: ''
+                },
+                allClasses: [],
+                contentForm: {
+                    title: '',
+                    type: 'tute',
+                    month: dayjs().format('YYYY-MM'),
+                    content_url: ''
+                },
+
+                async init() {
+                    if (!Auth.requireAdmin()) return;
+                    this.user = Auth.getUser();
+                    await this.loadData();
+                },
+
+                setupSidebar() {
+                    const navMenu = document.getElementById('nav-menu');
+                    navMenu.innerHTML = `
+                        <a href="#" onclick="setActiveNav('nav-payments')" id="nav-payments" class="nav-link flex items-center gap-3 px-4 py-3 rounded-lg bg-indigo-700 text-white">
+                            <i class="ph ph-receipt text-xl"></i> Slip Verification
+                        </a>
+                        <a href="#" onclick="setActiveNav('nav-students')" id="nav-students" class="nav-link flex items-center gap-3 px-4 py-3 rounded-lg text-indigo-100 hover:bg-indigo-700">
+                            <i class="ph ph-users text-xl"></i> Students
+                        </a>
+                        <a href="#" onclick="setActiveNav('nav-classes')" id="nav-classes" class="nav-link flex items-center gap-3 px-4 py-3 rounded-lg text-indigo-100 hover:bg-indigo-700">
+                            <i class="ph ph-video text-xl"></i> Classes
+                        </a>
+                        <a href="#" onclick="setActiveNav('nav-content')" id="nav-content" class="nav-link flex items-center gap-3 px-4 py-3 rounded-lg text-indigo-100 hover:bg-indigo-700">
+                            <i class="ph ph-folder-open text-xl"></i> Content
+                        </a>
+                    `;
+                },
+
+                async loadData() {
+                    try {
+                        const sb = getSupabase();
+                        
+                        const [paymentsRes, studentsRes, classesRes, contentRes] = await Promise.all([
+                            sb.from('payments').select('*').eq('status', 'pending'),
+                            sb.from('users').select('*').eq('role', 'student'),
+                            sb.from('classes').select('*').order('created_at', { ascending: false }),
+                            sb.from('content').select('*')
+                        ]);
+
+                        this.pendingPayments = paymentsRes.data || [];
+                        this.students = studentsRes.data || [];
+                        this.allContent = contentRes.data || [];
+                        this.allClasses = classesRes.data || [];
+                        this.currentClass = classesRes.data?.find(c => c.is_live) || classesRes.data?.[0] || null;
+
+                        if (this.currentClass) {
+                            this.classForm = { ...this.currentClass };
+                        }
+
+                        this.stats.totalStudents = this.students.length;
+                        this.stats.paidStudents = this.students.filter(s => s.payment_status === 'paid').length;
+                        this.stats.pendingPayments = this.pendingPayments.length;
+                        this.stats.liveClasses = classesRes.data?.filter(c => c.is_live).length || 0;
+                    } catch (err) {
+                        console.error('Error loading data:', err);
+                    }
+                },
+
+                get filteredStudents() {
+                    if (!this.searchQuery) return this.students;
+                    const q = this.searchQuery.toLowerCase();
+                    return this.students.filter(s => 
+                        s.name.toLowerCase().includes(q) || 
+                        s.phone.includes(q)
+                    );
+                },
+
+                async approvePayment(payment) {
+                    const result = await Swal.fire({
+                        title: 'Approve Payment?',
+                        text: `This will mark ${payment.user?.name}'s payment as approved.`,
+                        icon: 'question',
+                        showCancelButton: true,
+                        confirmButtonColor: '#10b981',
+                        confirmButtonText: 'Yes, Approve'
+                    });
+
+                    if (result.isConfirmed) {
+                        try {
+                            await supabaseUpdate('payments', payment.id, {
+                                status: 'approved',
+                                reviewed_at: new Date().toISOString(),
+                                reviewed_by: this.user.id
+                            });
+
+                            await supabaseUpdate('users', payment.user_id, {
+                                payment_status: 'paid',
+                                payment_month: payment.payment_month
+                            });
+
+                            Swal.fire('Approved!', 'Payment has been verified.', 'success');
+                            this.loadData();
+                        } catch (err) {
+                            Swal.fire('Error', 'Failed to approve payment', 'error');
+                        }
+                    }
+                },
+
+                async rejectPayment(payment) {
+                    const result = await Swal.fire({
+                        title: 'Reject Payment?',
+                        text: 'Please provide a reason (optional).',
+                        icon: 'warning',
+                        input: 'textarea',
+                        showCancelButton: true,
+                        confirmButtonColor: '#ef4444',
+                        confirmButtonText: 'Reject'
+                    });
+
+                    if (result.isConfirmed) {
+                        try {
+                            await supabaseUpdate('payments', payment.id, {
+                                status: 'rejected',
+                                admin_notes: result.value || 'No reason provided',
+                                reviewed_at: new Date().toISOString(),
+                                reviewed_by: this.user.id
+                            });
+
+                            Swal.fire('Rejected', 'Payment has been rejected.', 'info');
+                            this.loadData();
+                        } catch (err) {
+                            Swal.fire('Error', 'Failed to reject payment', 'error');
+                        }
+                    }
+                },
+
+                async toggleLiveClass() {
+                    try {
+                        if (!this.currentClass || !this.currentClass.id) {
+                            Swal.fire('Info', 'Please save the class first before starting live.', 'info');
+                            return;
+                        }
+                        
+                        const newStatus = !this.currentClass?.is_live;
+                        const sb = getSupabase();
+                        const { error } = await sb.from('classes').update({ is_live: newStatus }).eq('id', this.currentClass.id);
+                        
+                        if (error) throw error;
+                        
+                        await this.loadData();
+                        
+                        if (newStatus) {
+                            Swal.fire({
+                                title: 'Class is LIVE!',
+                                text: 'Students can now join the class.',
+                                icon: 'success',
+                                confirmButtonColor: '#10b981'
+                            });
+                        } else {
+                            Swal.fire('Class Ended', 'The live class has been stopped.', 'info');
+                        }
+                    } catch (err) {
+                        console.error('Toggle live error:', err);
+                        Swal.fire('Error', 'Failed to update class status: ' + err.message, 'error');
+                    }
+                },
+
+                async saveClass() {
+                    try {
+                        if (this.classForm.title === '' || this.classForm.zoom_link === '') {
+                            Swal.fire('Error', 'Please enter class title and zoom link', 'warning');
+                            return;
+                        }
+                        const sb = getSupabase();
+                        if (this.currentClass && this.currentClass.id) {
+                            const { error } = await sb.from('classes').update(this.classForm).eq('id', this.currentClass.id);
+                            if (error) throw error;
+                            Swal.fire('Saved!', 'Class details updated successfully.', 'success');
+                        } else {
+                            const { data, error } = await sb.from('classes').insert(this.classForm).select().single();
+                            if (error) throw error;
+                            this.currentClass = data;
+                            Swal.fire('Saved!', 'Class created successfully.', 'success');
+                        }
+                        await this.loadData();
+                    } catch (err) {
+                        console.error('Save class error:', err);
+                        Swal.fire('Error', 'Failed to save class: ' + err.message, 'error');
+                    }
+                },
+
+                clearClassForm() {
+                    this.classForm = {
+                        title: '',
+                        zoom_link: '',
+                        zoom_password: '',
+                        class_time: '',
+                        class_date: ''
+                    };
+                    this.currentClass = null;
+                },
+
+                editClass(cls) {
+                    this.currentClass = cls;
+                    this.classForm = { ...cls };
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                    document.querySelector('[x-show="activeTab === \'classes\'"]').scrollIntoView({ behavior: 'smooth' });
+                },
+
+                async deleteClass(cls) {
+                    const result = await Swal.fire({
+                        title: 'Delete Class?',
+                        text: `Are you sure you want to delete "${cls.title}"?`,
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonColor: '#ef4444',
+                        confirmButtonText: 'Delete'
+                    });
+
+                    if (result.isConfirmed) {
+                        try {
+                            await supabaseDelete('classes', cls.id);
+                            Swal.fire('Deleted', 'Class removed.', 'success');
+                            this.loadData();
+                        } catch (err) {
+                            Swal.fire('Error', 'Failed to delete class', 'error');
+                        }
+                    }
+                },
+
+                async saveContent() {
+                    if (!this.contentForm.title || !this.contentForm.content_url) {
+                        Swal.fire('Error', 'Please fill in all required fields', 'warning');
+                        return;
+                    }
+
+                    try {
+                        await supabaseInsert('content', this.contentForm);
+                        this.contentForm = { title: '', type: 'tute', month: dayjs().format('YYYY-MM'), content_url: '' };
+                        Swal.fire('Success', 'Content added!', 'success');
+                        this.loadData();
+                    } catch (err) {
+                        Swal.fire('Error', 'Failed to add content', 'error');
+                    }
+                },
+
+                async deleteContent(item) {
+                    const result = await Swal.fire({
+                        title: 'Delete Content?',
+                        text: 'This action cannot be undone.',
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonColor: '#ef4444',
+                        confirmButtonText: 'Delete'
+                    });
+
+                    if (result.isConfirmed) {
+                        try {
+                            await supabaseDelete('content', item.id);
+                            Swal.fire('Deleted', 'Content removed.', 'success');
+                            this.loadData();
+                        } catch (err) {
+                            Swal.fire('Error', 'Failed to delete content', 'error');
+                        }
+                    }
+                },
+
+                editStudent(student) {
+                    Swal.fire({
+                        title: 'Edit Student',
+                        html: `
+                            <input id="swal-name" class="swal2-input" placeholder="Name" value="${student.name}">
+                            <input id="swal-phone" class="swal2-input" placeholder="Phone" value="${student.phone}">
+                            <select id="swal-status" class="swal2-input">
+                                <option value="paid" ${student.payment_status === 'paid' ? 'selected' : ''}>Paid</option>
+                                <option value="pending" ${student.payment_status === 'pending' ? 'selected' : ''}>Pending</option>
+                                <option value="unpaid" ${student.payment_status === 'unpaid' ? 'selected' : ''}>Unpaid</option>
+                            </select>
+                        `,
+                        preConfirm: async () => {
+                            const name = document.getElementById('swal-name').value;
+                            const phone = document.getElementById('swal-phone').value;
+                            const status = document.getElementById('swal-status').value;
+
+                            try {
+                                await supabaseUpdate('users', student.id, { name, phone, payment_status: status });
+                                this.loadData();
+                                Swal.fire('Updated!', 'Student details saved.', 'success');
+                            } catch (err) {
+                                Swal.fire('Error', 'Failed to update student', 'error');
+                            }
+                        }
+                    });
+                }
+            }
+        }
+
+        function adminLogout() {
+            localStorage.removeItem('user');
+            window.location.href = '../index.html';
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Portal - Tuition Class</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dayjs@1/dayjs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="../../css/style.css">
+</head>
+<body class="bg-gray-50" x-data="studentDashboard()" x-init="init()">
+    <header class="bg-indigo-600 text-white shadow-lg fixed top-0 left-0 right-0 z-50">
+        <div class="flex items-center justify-between px-4 py-3">
+            <div class="flex items-center gap-3">
+                <h1 class="text-lg font-semibold">Student Portal</h1>
+            </div>
+            <div class="flex items-center gap-3">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 bg-indigo-400 rounded-full flex items-center justify-center">
+                        <i class="ph ph-user"></i>
+                    </div>
+                    <span class="font-medium" x-text="user?.name || 'Student'"></span>
+                </div>
+                <a href="../logout.html" class="flex items-center gap-2 px-3 py-2 bg-red-500 hover:bg-red-600 rounded-lg transition text-sm">
+                    <i class="ph ph-sign-out"></i>
+                    <span class="hidden sm:inline">Logout</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <main class="pt-20 pb-8 px-4 min-h-screen">
+        <div class="max-w-4xl mx-auto">
+            <!-- Welcome Banner -->
+            <div class="bg-gradient-to-r from-indigo-600 to-purple-600 rounded-2xl p-6 mb-6 text-white">
+                <h2 class="text-2xl font-bold mb-1">Welcome, <span x-text="user?.name || 'Student'"></span>!</h2>
+                <p class="text-indigo-100" x-text="dayjs().format('dddd, MMMM D, YYYY')"></p>
+                <div class="mt-3">
+                    <span class="px-3 py-1 rounded-full text-sm font-medium"
+                          :class="{
+                              'bg-green-500': user?.payment_status === 'paid',
+                              'bg-yellow-500': user?.payment_status === 'pending',
+                              'bg-red-500': user?.payment_status === 'unpaid'
+                          }"
+                          x-text="(user?.payment_status || 'unpaid').toUpperCase() + ' - ACCESS ' + (user?.payment_status === 'paid' ? 'GRANTED' : 'RESTRICTED')"></span>
+                </div>
+            </div>
+
+            <!-- Live Class CTA -->
+            <div class="bg-white rounded-2xl shadow-lg p-6 mb-6" x-show="liveClass">
+                <div class="flex flex-col md:flex-row items-center gap-6">
+                    <div class="relative">
+                        <div class="w-20 h-20 bg-red-500 rounded-full flex items-center justify-center live-pulse">
+                            <i class="ph ph-video-camera text-4xl text-white"></i>
+                        </div>
+                        <span class="absolute -top-1 -right-1 w-6 h-6 bg-red-500 rounded-full flex items-center justify-center">
+                            <span class="w-4 h-4 bg-white rounded-full animate-ping"></span>
+                        </span>
+                    </div>
+                    <div class="text-center md:text-left flex-1">
+                        <span class="px-3 py-1 bg-red-100 text-red-600 rounded-full text-sm font-medium">
+                            <span class="w-2 h-2 bg-red-500 rounded-full inline-block mr-1 animate-pulse"></span>
+                            LIVE NOW
+                        </span>
+                        <h3 class="text-xl font-bold text-gray-800 mt-2" x-text="liveClass?.title || 'Live Class'"></h3>
+                        <p class="text-gray-500 mt-1">Class is currently in session</p>
+                    </div>
+                    <a :href="liveClass?.zoom_link || '#'" target="_blank"
+                       class="bg-red-500 hover:bg-red-600 text-white font-bold py-4 px-8 rounded-xl transition transform btn-bounce flex items-center gap-2 shadow-lg">
+                        <i class="ph ph-video-camera text-2xl"></i>
+                        Join Live Class
+                    </a>
+                </div>
+            </div>
+
+            <!-- Quick Links Grid -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                <a href="schedule.html" class="bg-white rounded-xl p-6 text-center shadow hover:shadow-lg transition transform hover:-translate-y-1">
+                    <div class="w-14 h-14 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                        <i class="ph ph-calendar text-3xl text-orange-600"></i>
+                    </div>
+                    <p class="font-semibold text-gray-800">Schedule</p>
+                    <p class="text-sm text-gray-500">View timetable</p>
+                </a>
+                <a href="tutes.html" class="bg-white rounded-xl p-6 text-center shadow hover:shadow-lg transition transform hover:-translate-y-1">
+                    <div class="w-14 h-14 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                        <i class="ph ph-books text-3xl text-indigo-600"></i>
+                    </div>
+                    <p class="font-semibold text-gray-800">Tutes</p>
+                    <p class="text-sm text-gray-500">Study materials</p>
+                </a>
+                <a href="recordings.html" class="bg-white rounded-xl p-6 text-center shadow hover:shadow-lg transition transform hover:-translate-y-1">
+                    <div class="w-14 h-14 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                        <i class="ph ph-video text-3xl text-purple-600"></i>
+                    </div>
+                    <p class="font-semibold text-gray-800">Recordings</p>
+                    <p class="text-sm text-gray-500">Past classes</p>
+                </a>
+                <a href="payments.html" class="bg-white rounded-xl p-6 text-center shadow hover:shadow-lg transition transform hover:-translate-y-1">
+                    <div class="w-14 h-14 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                        <i class="ph ph-receipt text-3xl text-green-600"></i>
+                    </div>
+                    <p class="font-semibold text-gray-800">Payments</p>
+                    <p class="text-sm text-gray-500">Upload slip</p>
+                </a>
+            </div>
+
+            <!-- Quick Info -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="bg-white rounded-xl p-6 shadow">
+                    <h3 class="font-bold text-gray-800 mb-3 flex items-center gap-2">
+                        <i class="ph ph-info text-blue-600"></i> Quick Info
+                    </h3>
+                    <div class="space-y-2 text-sm">
+                        <p><strong>Your Plan:</strong> Monthly Subscription</p>
+                        <p><strong>Status:</strong> 
+                            <span :class="{
+                                'text-green-600': user?.payment_status === 'paid',
+                                'text-yellow-600': user?.payment_status === 'pending',
+                                'text-red-600': user?.payment_status === 'unpaid'
+                            }" x-text="user?.payment_status?.toUpperCase() || 'UNPAID'"></span>
+                        </p>
+                        <p x-show="user?.payment_month"><strong>Paid Until:</strong> <span x-text="user?.payment_month"></span></p>
+                    </div>
+                </div>
+                <div class="bg-white rounded-xl p-6 shadow">
+                    <h3 class="font-bold text-gray-800 mb-3 flex items-center gap-2">
+                        <i class="ph ph-lightbulb text-yellow-600"></i> Tips
+                    </h3>
+                    <ul class="text-sm text-gray-600 space-y-1">
+                        <li>• Join classes 5 mins early</li>
+                        <li>• Check schedule daily for updates</li>
+                        <li>• Upload payment slips on time</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="../../js/supabase.js"></script>
+    <script>
+        function studentDashboard() {
+            return {
+                user: null,
+                liveClass: null,
+
+                async init() {
+                    this.user = JSON.parse(localStorage.getItem('user') || '{}');
+                    if (!this.user.id) {
+                        window.location.href = '../../index.html';
+                        return;
+                    }
+                    await this.loadLiveClass();
+                },
+
+                async loadLiveClass() {
+                    try {
+                        const sb = getSupabase();
+                        const { data } = await sb.from('classes')
+                            .select('*')
+                            .eq('is_live', true)
+                            .single();
+                        
+                        this.liveClass = data;
+                    } catch (err) {
+                        console.log('No live class');
+                    }
+                }
+            }
+        }
+    </script>
+</body>
+</html>

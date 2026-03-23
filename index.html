@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tuition Class - Login</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dayjs@1/dayjs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen">
+    <div x-data="loginApp()" class="min-h-screen flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl p-8 w-full max-w-md">
+            <div class="text-center mb-8">
+                <div class="w-20 h-20 bg-indigo-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="ph ph-graduation-cap text-4xl text-white"></i>
+                </div>
+                <h1 class="text-2xl font-bold text-gray-800">Tuition Class</h1>
+                <p class="text-gray-500 mt-2">Sign in to continue</p>
+            </div>
+
+            <form @submit.prevent="login">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Phone Number</label>
+                        <div class="relative">
+                            <i class="ph ph-phone absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                            <input type="tel" x-model="phone" 
+                                class="w-full pl-12 pr-4 py-4 border-2 border-gray-200 rounded-xl focus:border-indigo-500 focus:outline-none transition"
+                                placeholder="0771234567" maxlength="15">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">PIN Code</label>
+                        <div class="relative">
+                            <i class="ph ph-lock absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                            <input type="password" x-model="pin" 
+                                class="w-full pl-12 pr-4 py-4 border-2 border-gray-200 rounded-xl focus:border-indigo-500 focus:outline-none transition"
+                                placeholder="••••" maxlength="6" inputmode="numeric">
+                        </div>
+                    </div>
+
+                    <button type="submit" 
+                        class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-4 rounded-xl transition transform active:scale-95 disabled:opacity-50"
+                        :disabled="loading">
+                        <span x-show="!loading">Sign In</span>
+                        <span x-show="loading" class="flex items-center justify-center gap-2">
+                            <i class="ph ph-spinner animate-spin"></i> Signing in...
+                        </span>
+                    </button>
+                </div>
+            </form>
+
+            <p class="text-center text-gray-500 text-sm mt-6">
+                New student? <a href="pages/register.html" class="text-indigo-600 font-semibold hover:underline">Register</a>
+            </p>
+        </div>
+    </div>
+
+    <script src="js/supabase.js"></script>
+    <script src="js/auth.js"></script>
+    <script>
+        function loginApp() {
+            return {
+                phone: '',
+                pin: '',
+                loading: false,
+
+                async login() {
+                    if (!this.phone || !this.pin) {
+                        Swal.fire('Error', 'Please enter phone and PIN', 'warning');
+                        return;
+                    }
+
+                    this.loading = true;
+                    try {
+                        const sb = getSupabase();
+                        const { data, error } = await sb
+                            .from('users')
+                            .select('*')
+                            .eq('phone', this.phone)
+                            .eq('pin', this.pin)
+                            .single();
+
+                        if (error || !data) {
+                            Swal.fire('Login Failed', 'Invalid phone number or PIN', 'error');
+                            this.loading = false;
+                            return;
+                        }
+
+                        localStorage.setItem('user', JSON.stringify(data));
+                        
+                        Swal.fire({
+                            title: 'Welcome!',
+                            text: `Hello, ${data.name}!`,
+                            icon: 'success',
+                            timer: 1500,
+                            showConfirmButton: false
+                        }).then(() => {
+                            if (data.role === 'admin' || data.role === 'teacher') {
+                                window.location.href = 'pages/admin.html';
+                            } else {
+                                window.location.href = 'pages/student/dashboard.html';
+                            }
+                        });
+                    } catch (err) {
+                        console.error('Login error:', err);
+                        Swal.fire('Error', 'Connection failed. Please try again.', 'error');
+                    }
+                    this.loading = false;
+                }
+            }
+        }
+    </script>
+</body>
+</html>

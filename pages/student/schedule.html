@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Schedule - Tuition Class</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dayjs@1/dayjs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="../../css/style.css">
+</head>
+<body class="bg-gray-50" x-data="scheduleApp()" x-init="init()">
+    <header class="bg-indigo-600 text-white shadow-lg fixed top-0 left-0 right-0 z-50">
+        <div class="flex items-center justify-between px-4 py-3">
+            <div class="flex items-center gap-3">
+                <a href="dashboard.html" class="p-2 hover:bg-indigo-700 rounded-lg">
+                    <i class="ph ph-arrow-left text-xl"></i>
+                </a>
+                <h1 class="text-lg font-semibold">Class Schedule</h1>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="font-medium" x-text="user?.name || 'Student'"></span>
+                <a href="../logout.html" class="flex items-center gap-2 px-3 py-2 bg-red-500 hover:bg-red-600 rounded-lg transition text-sm">
+                    <i class="ph ph-sign-out"></i>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <main class="pt-20 pb-8 px-4 min-h-screen">
+        <div class="max-w-4xl mx-auto">
+            <!-- Today's Class -->
+            <div class="bg-white rounded-2xl shadow-lg p-6 mb-6" x-show="todayClass">
+                <div class="flex items-center gap-2 mb-4">
+                    <span class="px-3 py-1 bg-indigo-100 text-indigo-700 rounded-full text-sm font-medium">
+                        <i class="ph ph-calendar-check mr-1"></i> Today's Class
+                    </span>
+                    <span x-text="dayjs().format('dddd, MMMM D, YYYY')"></span>
+                </div>
+                <div class="flex flex-col md:flex-row items-center gap-6">
+                    <div class="w-20 h-20 bg-indigo-100 rounded-full flex items-center justify-center">
+                        <i class="ph ph-chalkboard-teacher text-4xl text-indigo-600"></i>
+                    </div>
+                    <div class="text-center md:text-left flex-1">
+                        <h3 class="text-xl font-bold text-gray-800" x-text="todayClass?.title || 'Live Class'"></h3>
+                        <p class="text-gray-500 mt-1">
+                            <i class="ph ph-clock mr-1"></i>
+                            <span x-text="todayClass?.class_time ? dayjs('2000-01-01 ' + todayClass.class_time).format('h:mm A') : 'Time TBD'"></span>
+                        </p>
+                    </div>
+                    <a :href="todayClass?.zoom_link || '#'" target="_blank"
+                       class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-xl transition flex items-center gap-2">
+                        <i class="ph ph-video-camera"></i>
+                        Join Now
+                    </a>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-lg p-6 mb-6" x-show="!todayClass">
+                <div class="text-center py-4">
+                    <i class="ph ph-calendar-x text-5xl text-gray-300 mb-3"></i>
+                    <p class="text-gray-500">No class scheduled for today.</p>
+                </div>
+            </div>
+
+            <!-- Upcoming Classes -->
+            <div class="bg-white rounded-2xl shadow-lg p-6 mb-6">
+                <h3 class="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
+                    <i class="ph ph-calendar text-orange-600"></i> Upcoming Classes
+                </h3>
+                <div class="space-y-3" x-show="upcomingClasses.length">
+                    <template x-for="cls in upcomingClasses" :key="cls.id">
+                        <div class="border border-gray-200 rounded-xl p-4 flex items-center gap-4">
+                            <div class="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center">
+                                <span class="text-orange-600 font-bold text-sm" x-text="cls.class_date ? dayjs(cls.class_date).format('DD') : '--'"></span>
+                                <span class="text-orange-600 text-xs" x-text="cls.class_date ? dayjs(cls.class_date).format('MMM') : ''"></span>
+                            </div>
+                            <div class="flex-1">
+                                <p class="font-medium text-gray-800" x-text="cls.title || 'Class'"></p>
+                                <p class="text-sm text-gray-500">
+                                    <span x-text="cls.class_date ? dayjs(cls.class_date).format('dddd') : 'Date TBD'"></span>
+                                    <span x-show="cls.class_time"> at </span>
+                                    <span x-text="cls.class_time ? dayjs('2000-01-01 ' + cls.class_time).format('h:mm A') : ''"></span>
+                                </p>
+                            </div>
+                            <a :href="cls.zoom_link || '#'" target="_blank"
+                               class="bg-orange-500 hover:bg-orange-600 text-white font-semibold py-2 px-4 rounded-lg text-sm">
+                                <i class="ph ph-video-camera mr-1"></i> Join
+                            </a>
+                        </div>
+                    </template>
+                </div>
+                <div x-show="!upcomingClasses.length" class="text-center py-8">
+                    <i class="ph ph-calendar-blank text-5xl text-gray-300 mb-3"></i>
+                    <p class="text-gray-500">No upcoming classes scheduled.</p>
+                </div>
+            </div>
+
+            <!-- Class Reminders -->
+            <div class="bg-white rounded-2xl shadow-lg p-6">
+                <h3 class="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
+                    <i class="ph ph-bell text-yellow-600"></i> Class Reminders
+                </h3>
+                <div class="bg-yellow-50 border border-yellow-200 rounded-xl p-4">
+                    <p class="text-sm text-yellow-800">
+                        <i class="ph ph-info mr-1"></i>
+                        Make sure to join the class 5-10 minutes before start time. 
+                        You'll receive a browser notification 30 minutes before the class starts if enabled.
+                    </p>
+                </div>
+                <button onclick="enableNotifications()" 
+                        class="mt-4 w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-xl transition">
+                    <i class="ph ph-bell mr-2"></i> Enable Notifications
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <script src="../../js/supabase.js"></script>
+    <script>
+        function scheduleApp() {
+            return {
+                user: null,
+                todayClass: null,
+                upcomingClasses: [],
+
+                async init() {
+                    this.user = JSON.parse(localStorage.getItem('user') || '{}');
+                    if (!this.user.id) {
+                        window.location.href = '../../index.html';
+                        return;
+                    }
+                    await this.loadSchedule();
+                },
+
+                async loadSchedule() {
+                    try {
+                        const sb = getSupabase();
+                        const today = dayjs().format('YYYY-MM-DD');
+                        
+                        const { data: classes, error } = await sb.from('classes')
+                            .select('*')
+                            .gte('class_date', today)
+                            .order('class_date', { ascending: true });
+
+                        if (!error && classes) {
+                            this.upcomingClasses = classes.filter(c => !c.is_live && c.class_date);
+                            this.todayClass = classes.find(c => c.class_date === today) || null;
+                            
+                            if (this.todayClass) {
+                                document.title = 'Live Now - Tuition Class';
+                            }
+                        }
+                    } catch (err) {
+                        console.error('Error loading schedule:', err);
+                    }
+                }
+            }
+        }
+
+        function enableNotifications() {
+            if ('Notification' in window) {
+                Notification.requestPermission().then(permission => {
+                    if (permission === 'granted') {
+                        Swal.fire('Notifications Enabled!', 'You will be notified before classes.', 'success');
+                    }
+                });
+            }
+        }
+    </script>
+</body>
+</html>

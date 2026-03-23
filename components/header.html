@@ -1,0 +1,32 @@
+<header class="bg-indigo-600 text-white shadow-lg fixed top-0 left-0 right-0 z-50 lg:left-[280px]">
+    <div class="flex items-center justify-between px-4 py-3">
+        <div class="flex items-center gap-3">
+            <button onclick="toggleSidebar()" class="lg:hidden p-2 hover:bg-indigo-700 rounded-lg">
+                <i class="ph ph-list text-2xl"></i>
+            </button>
+            <h1 class="text-lg font-semibold" id="page-title">Dashboard</h1>
+        </div>
+        <div class="flex items-center gap-3">
+            <button onclick="requestNotificationPermission()" class="p-2 hover:bg-indigo-700 rounded-lg" title="Notifications">
+                <i class="ph ph-bell text-xl"></i>
+            </button>
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 bg-indigo-400 rounded-full flex items-center justify-center">
+                    <i class="ph ph-user"></i>
+                </div>
+                <span class="hidden sm:inline font-medium" id="user-name">User</span>
+            </div>
+            <button onclick="logoutUser()" class="flex items-center gap-2 px-3 py-2 bg-red-500 hover:bg-red-600 rounded-lg transition">
+                <i class="ph ph-sign-out"></i>
+                <span class="hidden sm:inline text-sm">Logout</span>
+            </button>
+        </div>
+    </div>
+</header>
+
+<script>
+function logoutUser() {
+    localStorage.removeItem('user');
+    window.location.href = '../index.html';
+}
+</script>
